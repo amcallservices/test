@@ -3670,6 +3670,46 @@ def _gestisci_disiscrizione_da_url() -> None:
     st.stop()
 
 
+def _riquadro_avviso_nuovi_utenti(conf: dict[str, Any], utenti_auth: list[dict[str, Any]]) -> None:
+    """Stato dell'avviso automatico per i nuovi iscritti, ultimi iscritti e invio di prova."""
+    import email_admin
+
+    spento = _secret("NOTIFICA_NUOVI_UTENTI").strip().lower() in {"false", "no", "0", "off"}
+    destinatari = sorted(_admin_emails()) or [conf["utente"]]
+    with st.container(border=True):
+        st.markdown("**🔔 Avviso automatico per i nuovi iscritti**")
+        if spento:
+            st.caption("Spento (NOTIFICA_NUOVI_UTENTI = \"false\" nei Secrets).")
+        else:
+            st.caption(f"Attivo: a ogni nuova registrazione arriva un'email a {', '.join(destinatari)}.")
+        recenti = sorted(
+            (u for u in utenti_auth if u.get("email") and u.get("created_at")),
+            key=lambda u: str(u.get("created_at")), reverse=True,
+        )[:5]
+        if recenti:
+            righe = []
+            for u in recenti:
+                try:
+                    from zoneinfo import ZoneInfo
+                    quando = dt.datetime.fromisoformat(str(u["created_at"]).replace("Z", "+00:00")).astimezone(
+                        ZoneInfo("Europe/Rome")).strftime("%d/%m/%Y %H:%M")
+                except Exception:
+                    quando = str(u["created_at"])[:16]
+                righe.append(f"- {quando} · {u['email']}")
+            st.caption("Ultimi iscritti:\n" + "\n".join(righe))
+        if st.button("Invia un avviso di prova", key="commercial_admin_avviso_prova"):
+            try:
+                from zoneinfo import ZoneInfo
+                quando = dt.datetime.now(ZoneInfo("Europe/Rome")).strftime("%d/%m/%Y alle %H:%M")
+                email_admin.invia_avviso_nuovo_utente(
+                    conf, destinatari, "utente-di-prova@esempio.it", quando + " (PROVA)", "",
+                    _secret("APP_BASE_URL"),
+                )
+                st.success(f"Avviso di prova inviato a {', '.join(destinatari)}. Controlla la posta (anche Spam).")
+            except Exception as error:
+                st.error(f"Invio non riuscito: {type(error).__name__}: {error}")
+
+
 def _pannello_email_utenti(profili_utenti: list[dict[str, Any]], user: dict[str, Any]) -> None:
     """Riquadro dell'amministratore per scrivere a tutti o ad alcuni utenti."""
     from email_admin import LIMITE_GIORNALIERO_GMAIL, configurazione_email, corpo_html, invia_a_tutti, link_disiscrizione
@@ -3686,10 +3726,13 @@ def _pannello_email_utenti(profili_utenti: list[dict[str, Any]], user: dict[str,
     st.caption(f"Mittente: {conf['nome']} <{conf['utente']}>. Ogni persona riceve un'email separata, con il link per non riceverne più.")
 
     try:
-        disiscritti = _email_disiscritte(_utenti_auth())
+        utenti_auth = _utenti_auth()
+        disiscritti = _email_disiscritte(utenti_auth)
     except Exception as error:
+        utenti_auth = []
         disiscritti = set()
         st.warning(f"Impossibile leggere le disiscrizioni: {error}")
+    _riquadro_avviso_nuovi_utenti(conf, utenti_auth)
     tutte = sorted({str(p.get("email", "")).strip().lower() for p in profili_utenti if "@" in str(p.get("email", ""))})
     valide = [e for e in tutte if e not in disiscritti]
     mia_email = str(user.get("email", "")).strip().lower()
