@@ -55,7 +55,17 @@ MODULI_LOCALI_AGGIORNABILI = (
     "voice_chat",
     "source_research",
     "source_research_i18n",
+    "user_tips_tour",
     "user_tips",
+    # Moduli del sito commerciale: senza questa ricarica, dopo un
+    # aggiornamento da GitHub Streamlit Cloud continuava a usare la versione
+    # vecchia fino al riavvio dell'app (per esempio l'avviso dei nuovi
+    # iscritti non partiva). L'ordine segue le dipendenze: prima i moduli
+    # usati da commercial_layer, poi commercial_layer.
+    "email_admin",
+    "home_page_copy",
+    "home_page",
+    "commercial_layer",
 )
 
 
