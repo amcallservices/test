@@ -171,13 +171,23 @@ hr { border-color: var(--a2-linea) !important; }
   background: var(--a2-carta) !important; border: 1px solid #d9c9a8 !important; border-radius: 16px !important;
   box-shadow: 0 20px 40px rgba(0, 0, 0, .35) !important;
 }
+/* Streamlit 1.68: il campo non usa più data-baseweb="textarea"; la carta va
+   sul contenitore diretto del testo (prima restava blu scuro). */
+.st-key-ss_foglio_editor .stTextArea div:has(> textarea),
+.st-key-ss_foglio_editor [data-baseweb="base-input"] {
+  background: var(--a2-carta) !important; border: 1px solid #d9c9a8 !important; border-radius: 16px !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, .35) !important;
+}
+.st-key-ss_foglio_editor .stTextArea div:has(> textarea:focus) {
+  border-color: var(--a2-oro) !important; box-shadow: 0 0 0 3px rgba(242, 184, 75, .25), 0 20px 40px rgba(0, 0, 0, .35) !important;
+}
 .st-key-ss_foglio_editor textarea {
-  background: transparent !important; color: #1d1a14 !important; caret-color: #8a5a12 !important;
+  background: transparent !important; color: #14110c !important; -webkit-text-fill-color: #14110c !important; caret-color: #8a5a12 !important;
   font-family: var(--a2-serif) !important; font-size: 1.06rem !important; line-height: 1.75 !important;
   padding: 1.4rem 1.6rem !important;
 }
 .st-key-ss_foglio_editor textarea:disabled {
-  color: #1d1a14 !important; -webkit-text-fill-color: #1d1a14 !important; opacity: 1 !important; cursor: default !important;
+  color: #14110c !important; -webkit-text-fill-color: #14110c !important; opacity: 1 !important; cursor: default !important;
 }
 .st-key-ss_foglio_editor textarea::selection { background: rgba(242, 184, 75, .45); }
 .st-key-ss_foglio_editor [data-baseweb="textarea"]:focus-within { border-color: var(--a2-oro) !important; box-shadow: 0 0 0 3px rgba(242, 184, 75, .25), 0 20px 40px rgba(0, 0, 0, .35) !important; }
@@ -250,3 +260,23 @@ hr { border-color: var(--a2-linea) !important; }
 [data-testid="stTabs"] [role="tablist"]::before, [data-testid="stTabs"] [role="tablist"]::after,
 [data-testid="stTabs"] [role="tab"]::before { display: none !important; }
 [data-testid="stTabs"] .react-aria-SelectionIndicator { display: none !important; }
+
+/* ---------- Anteprima del libro: inchiostro scuro su carta ----------
+   Le regole generali dell'area (titoli crema, paragrafi grigio chiaro)
+   valevano anche dentro l'anteprima, che però è su carta chiara: i testi
+   risultavano sbiaditi. Qui titoli e testo tornano scuri e in serif. */
+[data-testid="stMain"] .preview-box,
+[data-testid="stMain"] .preview-box p,
+[data-testid="stMain"] .preview-box span,
+[data-testid="stMain"] .preview-box li {
+  color: #17140f !important; font-family: var(--a2-serif) !important;
+}
+[data-testid="stMain"] .preview-box h1,
+[data-testid="stMain"] .preview-box h2,
+[data-testid="stMain"] .preview-box h3 {
+  color: #0f0d0a !important; font-family: var(--a2-serif) !important; font-weight: 700 !important;
+}
+[data-testid="stMain"] .preview-box h3 { color: #5a4316 !important; font-weight: 600 !important; }
+[data-testid="stMain"] .preview-box hr { border-color: #c9b58c !important; }
+[data-testid="stMain"] .preview-box img + div { color: #4a4234 !important; }
+
