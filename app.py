@@ -1957,6 +1957,18 @@ section[data-testid="stSidebar"] div[data-baseweb="select"]:focus-within > div {
 """, unsafe_allow_html=True)
 
 
+# Durante una stesura lunga Streamlit "sbiadisce" (opacità 0,33) tutti gli
+# elementi non ancora aggiornati: l'anteprima e l'editor diventavano quasi
+# illeggibili per tutta la scrittura. Restano a piena leggibilità; lo stato di
+# avanzamento resta visibile nella barra di progresso.
+st.markdown("""
+<style>
+[data-testid="stElementContainer"][data-stale="true"],
+[data-testid="stExpander"] [data-stale="true"] { opacity: 1 !important; transition: none !important; }
+</style>
+""", unsafe_allow_html=True)
+
+
 def grafica_area_classica() -> bool:
     """Segreto AREA_CLASSICA = "1": torna alla grafica dell'area riservata precedente."""
     try:
