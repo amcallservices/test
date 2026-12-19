@@ -10043,20 +10043,40 @@ Notificările sonore anunță când bara laterală este gata, la începutul sau 
     # libro), che nel menu è la quarta scheda in tutte le lingue. Durante una
     # pausa succede una volta e l'utente può poi consultare liberamente le
     # altre sezioni dell'app.
+    # La sezione 2 si apre una volta all'avvio della stesura (o dopo una
+    # pausa/correzione), non a ogni aggiornamento: durante la scrittura
+    # l'utente deve poter aprire l'Anteprima e l'Editor senza essere riportato
+    # indietro a ogni sezione completata.
     apri_tab_scrittura = (
         st.session_state.pop("apri_tab_scrittura_da_correzione", False)
         or st.session_state.pop("apri_tab_scrittura_da_stesura", False)
-        or bool(st.session_state.get("job_scrittura_attivo"))
         or bool(st.session_state.pop("apri_tab_scrittura_da_pausa", False))
     )
+    stesura_attiva_schede = bool(st.session_state.get("job_scrittura_attivo"))
+    chiave_memo_scheda = f"editor_scheda_memo_{lingua_sel}"
     scheda_da_aprire = st.session_state.pop("apri_scheda_numero", None)
     if apri_tab_scrittura:
         scheda_da_aprire = 3
     if isinstance(scheda_da_aprire, int) and 0 <= scheda_da_aprire < len(etichette_schede):
         st.session_state[chiave_schede] = etichette_schede[scheda_da_aprire]
+        st.session_state[chiave_memo_scheda] = etichette_schede[scheda_da_aprire]
     elif st.session_state.get(chiave_schede) not in etichette_schede:
         st.session_state.pop(chiave_schede, None)
-    tabs = st.tabs(etichette_schede, key=chiave_schede, on_change="rerun")
+        memo_scheda = st.session_state.get(chiave_memo_scheda)
+        if not stesura_attiva_schede and memo_scheda in etichette_schede:
+            st.session_state[chiave_schede] = memo_scheda
+    if stesura_attiva_schede:
+        # Durante la stesura automatica cambiare scheda non deve riavviare la
+        # pagina: un riavvio interromperebbe la sezione in scrittura. Le schede
+        # cambiano solo nel browser, come prima, e ripartono da quella aperta.
+        scheda_iniziale = st.session_state.get(chiave_memo_scheda)
+        if scheda_iniziale not in etichette_schede:
+            scheda_iniziale = etichette_schede[3]
+        tabs = st.tabs(etichette_schede, default=scheda_iniziale, key=f"{chiave_schede}_stesura")
+    else:
+        tabs = st.tabs(etichette_schede, key=chiave_schede, on_change="rerun")
+        if st.session_state.get(chiave_schede) in etichette_schede:
+            st.session_state[chiave_memo_scheda] = st.session_state[chiave_schede]
 
     # Stile diretto e indipendente dal tema per le sei schede principali.
     # Interviene esclusivamente sul menu che Streamlit ha già creato: ogni
@@ -12128,6 +12148,20 @@ Applica tutti i miglioramenti utili, senza introdurre capitoli generici, glossar
                                 f"La prossima sezione partirà automaticamente: {sezione_corrente}. "
                                 "Usa i comandi sempre visibili sopra per metterla in pausa o fermarla."
                             )
+                            return
+
+                        # La scrittura parte solo nei cicli del timer (fragment):
+                        # in un aggiornamento dell'intera pagina, per esempio
+                        # appena salvata una sezione, la pagina si completa
+                        # subito e Editor e Anteprima mostrano il testo nuovo.
+                        try:
+                            from streamlit.runtime.scriptrunner_utils.script_run_context import get_script_run_ctx
+                            contesto_esecuzione = get_script_run_ctx()
+                            ciclo_del_timer = bool(getattr(contesto_esecuzione, "fragment_ids_this_run", None))
+                        except Exception:
+                            ciclo_del_timer = True
+                        if not ciclo_del_timer:
+                            st.info(f"La prossima sezione parte tra un istante: {sezione_corrente}.")
                             return
 
                         if richiede_checkpoint_personale(sezione_corrente):
