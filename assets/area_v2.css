@@ -176,6 +176,9 @@ hr { border-color: var(--a2-linea) !important; }
   font-family: var(--a2-serif) !important; font-size: 1.06rem !important; line-height: 1.75 !important;
   padding: 1.4rem 1.6rem !important;
 }
+.st-key-ss_foglio_editor textarea:disabled {
+  color: #1d1a14 !important; -webkit-text-fill-color: #1d1a14 !important; opacity: 1 !important; cursor: default !important;
+}
 .st-key-ss_foglio_editor textarea::selection { background: rgba(242, 184, 75, .45); }
 .st-key-ss_foglio_editor [data-baseweb="textarea"]:focus-within { border-color: var(--a2-oro) !important; box-shadow: 0 0 0 3px rgba(242, 184, 75, .25), 0 20px 40px rgba(0, 0, 0, .35) !important; }
 .st-key-ss_foglio_editor [data-testid="stWidgetLabel"] p {
