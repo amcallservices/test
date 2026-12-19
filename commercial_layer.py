@@ -3816,6 +3816,44 @@ def _pannello_email_utenti(profili_utenti: list[dict[str, Any]], user: dict[str,
             st.session_state.pop("commercial_admin_email_conferma", None)
 
 
+INTERVALLO_RISVEGLIO_SUPABASE = 6 * 3600  # secondi
+
+
+@st.cache_resource(show_spinner=False)
+def _stato_risveglio_supabase() -> dict[str, Any]:
+    """Stato condiviso da tutte le visite: quando è stato fatto l'ultimo controllo."""
+    return {"ultimo": 0.0, "lock": threading.Lock()}
+
+
+def _mantieni_attivo_supabase() -> None:
+    """Evita che Supabase (piano gratuito) metta in pausa il progetto.
+
+    Supabase mette in pausa i progetti gratuiti dopo 7 giorni senza attività.
+    La home pubblica non legge il database, quindi le visite del controllo
+    automatico di GitHub (ogni 2 ore) non bastavano. Qui, al massimo una volta
+    ogni 6 ore, una visita qualsiasi fa una lettura minima (1 riga) in
+    background: nessun ritardo per chi apre il sito, nessun dato mostrato.
+    """
+    import time
+
+    stato = _stato_risveglio_supabase()
+    adesso = time.time()
+    with stato["lock"]:
+        if adesso - stato["ultimo"] < INTERVALLO_RISVEGLIO_SUPABASE:
+            return
+        stato["ultimo"] = adesso
+    url = f"{_secret('SUPABASE_URL').rstrip('/')}/rest/v1/writer_profiles"
+    intestazioni = _supabase_headers()
+
+    def _leggi() -> None:
+        try:
+            requests.get(url, headers=intestazioni, params={"select": "email", "limit": "1"}, timeout=20)
+        except Exception:
+            pass
+
+    threading.Thread(target=_leggi, daemon=True).start()
+
+
 def bootstrap_commercial_app() -> None:
     """Mostra la home pubblica, quindi accesso e area editor riservata."""
     try:
@@ -3830,6 +3868,7 @@ def bootstrap_commercial_app() -> None:
     _cattura_referral_dalla_url()
     # Link "Non voglio più ricevere queste email": pagina dedicata, poi si ferma.
     if _mode() != "demo" and _supabase_ready():
+        _mantieni_attivo_supabase()
         _gestisci_disiscrizione_da_url()
     browser_action = _sincronizza_sessione_browser()
     if browser_action == "logout":
